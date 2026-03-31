@@ -1,0 +1,308 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>B 站连接器</title>
+  <style>
+    body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; margin: 0; background: linear-gradient(180deg, #f8fafc 0%, #eff6ff 100%); color: #0f172a; }
+    .shell { max-width: 1200px; margin: 0 auto; padding: 28px 18px 48px; }
+    .hero { background: rgba(255,255,255,.92); border: 1px solid rgba(148,163,184,.28); border-radius: 22px; padding: 22px; box-shadow: 0 18px 40px rgba(15,23,42,.08); }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 16px; }
+    .stack { display: grid; gap: 16px; margin-top: 16px; }
+    .card { background: rgba(255,255,255,.95); border: 1px solid rgba(148,163,184,.24); border-radius: 18px; padding: 18px; }
+    .field { display: grid; gap: 6px; margin-bottom: 12px; }
+    input, textarea { width: 100%; box-sizing: border-box; border: 1px solid #cbd5e1; border-radius: 12px; padding: 10px 12px; font: inherit; }
+    textarea { min-height: 90px; resize: vertical; }
+    button { border: 0; border-radius: 999px; padding: 10px 16px; background: #2563eb; color: white; cursor: pointer; font: inherit; margin-right: 8px; margin-top: 6px; }
+    button.secondary { background: #0f172a; }
+    button.ghost { background: #e2e8f0; color: #0f172a; }
+    pre { background: #0f172a; color: #e2e8f2; border-radius: 16px; padding: 16px; white-space: pre-wrap; word-break: break-word; min-height: 180px; }
+    a { color: #2563eb; text-decoration: none; }
+    .muted { color: #64748b; }
+    .list { display: grid; gap: 12px; }
+    .mini-card { border: 1px solid #dbe3ef; border-radius: 14px; padding: 14px; background: #f8fafc; }
+    .mini-card h3 { margin: 0 0 6px; font-size: 17px; }
+    .meta { color: #64748b; font-size: 13px; margin: 6px 0; }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .summary-box { background: #eff6ff; border-radius: 14px; padding: 14px; border: 1px solid #bfdbfe; }
+    .summary-box strong { display: block; font-size: 24px; margin-top: 6px; }
+    .qr-shell { display: grid; justify-items: start; gap: 10px; margin-top: 14px; }
+    .qr-image { width: 240px; height: 240px; border-radius: 16px; border: 1px solid #dbe3ef; background: #f8fafc; object-fit: contain; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="hero">
+      <div class="muted"><a href="/">返回首页</a> / B 站连接器</div>
+      <h1 style="margin: 10px 0 6px;">B 站扫码登录与收藏夹同步</h1>
+      <p class="muted" style="margin: 0;">这一版的目标很简单：用你已经登录的 B 站连接，把收藏夹视频同步进内容库，并马上看见结果。</p>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin-top: 0;">扫码登录</h2>
+        <button type="button" onclick="generateQrcode()">1. 生成扫码链接</button>
+        <button type="button" class="secondary" onclick="pollStatus()">2. 轮询扫码状态</button>
+        <div class="field">
+          <label for="qrcodeKey">二维码 Key</label>
+          <input id="qrcodeKey" placeholder="点击生成后自动填入" />
+        </div>
+        <div class="field">
+          <label for="cookieInput">登录 Cookie</label>
+          <textarea id="cookieInput" placeholder="扫码确认后这里会自动回填，也可以手工粘贴"></textarea>
+        </div>
+        <button type="button" class="ghost" onclick="saveConnection()">3. 保存连接</button>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top: 0;">连接与同步</h2>
+        <div class="field">
+          <label for="connectionId">连接 ID</label>
+          <input id="connectionId" placeholder="保存连接后，这里填连接 ID" />
+        </div>
+        <div class="field">
+          <label for="collectionId">收藏夹 ID</label>
+          <input id="collectionId" placeholder="查看本地收藏夹后，这里填本地收藏夹 ID" />
+        </div>
+        <button type="button" class="ghost" onclick="loadConnections()">刷新连接列表</button>
+        <button type="button" class="ghost" onclick="getUserInfo()">查看当前 Cookie 用户</button>
+        <button type="button" class="ghost" onclick="loadFavorites()">拉收藏夹列表</button>
+        <button type="button" class="ghost" onclick="syncFavorites()">同步收藏夹到本地</button>
+        <button type="button" class="ghost" onclick="loadCollections()">查看本地收藏夹</button>
+        <button type="button" class="secondary" onclick="syncCollectionItems()">同步视频到内容库</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin-top: 0;">本地收藏夹</h2>
+        <p class="muted">先同步收藏夹到本地，再从这里选择要入库的收藏夹。</p>
+        <div id="collectionList" class="list"><p class="muted">还没有加载本地收藏夹。</p></div>
+      </div>
+      <div class="card">
+        <h2 style="margin-top: 0;">最近一次同步结果</h2>
+        <div id="syncSummary"><p class="muted">同步视频后，这里会显示新增数量、跳过数量和最近内容。</p></div>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="card">
+        <h2 style="margin-top: 0;">原始结果</h2>
+        <pre id="output">等待操作...</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function escapeHtml(value) {
+      return String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
+    }
+
+    function setOutput(value) {
+      const text = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+      document.getElementById('output').textContent = text;
+    }
+
+    function renderQrCode(qrcodeUrl) {
+      const image = document.getElementById('qrcodeImage');
+      const hint = document.getElementById('qrcodeHint');
+      const link = document.getElementById('qrcodeLink');
+      if (!qrcodeUrl) {
+        image.removeAttribute('src');
+        hint.textContent = '????????????????';
+        link.style.display = 'none';
+        link.removeAttribute('href');
+        return;
+      }
+      image.src = 'https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=' + encodeURIComponent(qrcodeUrl);
+      hint.textContent = '???? B ? App ????????';
+      link.href = qrcodeUrl;
+      link.style.display = 'inline';
+    }
+
+    function cookieHeader() {
+      return document.getElementById('cookieInput').value.trim();
+    }
+
+    function currentConnectionId() {
+      return document.getElementById('connectionId').value.trim();
+    }
+
+    function currentCollectionId() {
+      return document.getElementById('collectionId').value.trim();
+    }
+
+    function selectCollection(id) {
+      document.getElementById('collectionId').value = String(id);
+    }
+
+    function renderCollections(data) {
+      const root = document.getElementById('collectionList');
+      const collections = Array.isArray(data?.collections) ? data.collections : [];
+      if (collections.length === 0) {
+        root.innerHTML = '<p class="muted">当前还没有本地收藏夹记录。</p>';
+        return;
+      }
+      root.innerHTML = collections.map((item) => {
+        const latestJob = item.latest_job;
+        const latestJobText = latestJob
+          ? '最近任务 #' + latestJob.id + ' | ' + latestJob.status + ' | ' + (latestJob.processed_count ?? 0) + '/' + (latestJob.total_count ?? 0)
+          : '还没有视频同步任务';
+        return `
+          <div class="mini-card">
+            <h3>${escapeHtml(item.name || '未命名收藏夹')}</h3>
+            <div class="meta">本地 ID: ${escapeHtml(item.id)} | B 站 ID: ${escapeHtml(item.external_id || '')}</div>
+            <div class="meta">内容数: ${escapeHtml(item.item_count ?? 0)} | 状态: ${escapeHtml(item.sync_status || 'unknown')}</div>
+            <div class="meta">${escapeHtml(latestJobText)}</div>
+            <button type="button" class="ghost" onclick="selectCollection(${Number(item.id)})">选择这个收藏夹</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderSyncSummary(data) {
+      const root = document.getElementById('syncSummary');
+      if (!data || !data.job) {
+        root.innerHTML = '<p class="muted">还没有同步结果。</p>';
+        return;
+      }
+      const items = Array.isArray(data.recent_items) ? data.recent_items : [];
+      const itemLinks = items.length > 0
+        ? `<div class="list">${items.map((item) => `
+            <div class="mini-card">
+              <h3><a href="${escapeHtml(item.detail_url)}">${escapeHtml(item.title || '未命名内容')}</a></h3>
+              <div class="meta">#${escapeHtml(item.id)} | ${escapeHtml(item.author || '未知作者')}</div>
+              <div><a href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">打开原视频</a></div>
+            </div>
+          `).join('')}</div>`
+        : '<p class="muted">这次没有新增内容，通常表示这些视频已经同步过了。</p>';
+      root.innerHTML = `
+        <div class="summary-grid">
+          <div class="summary-box"><div class="muted">新增</div><strong>${escapeHtml(data.items_created ?? 0)}</strong></div>
+          <div class="summary-box"><div class="muted">跳过</div><strong>${escapeHtml(data.items_skipped ?? 0)}</strong></div>
+          <div class="summary-box"><div class="muted">总视频数</div><strong>${escapeHtml(data.videos_total ?? data.videos_seen ?? 0)}</strong></div>
+          <div class="summary-box"><div class="muted">任务状态</div><strong>${escapeHtml(data.job.status || 'unknown')}</strong></div>
+        </div>
+        <p class="meta">任务 #${escapeHtml(data.job.id)} | ${escapeHtml(data.job.processed_count ?? 0)}/${escapeHtml(data.job.total_count ?? 0)} | ${escapeHtml(data.job.finished_at || data.job.updated_at || '')}</p>
+        <p><a href="${escapeHtml(data.items_overview_url || data.items_page_url || '/items')}">去内容列表看全部 B 站视频</a></p>
+        ${itemLinks}
+      `;
+    }
+
+    async function readJson(response) {
+      const text = await response.text();
+      try {
+        return text ? JSON.parse(text) : {};
+      } catch (error) {
+        return { status: 'error', error: String(error), raw: text };
+      }
+    }
+
+    async function generateQrcode() {
+      const response = await fetch('/api/bilibili/qrcode');
+      const data = await readJson(response);
+      if (data && data.qrcode_key) {
+        document.getElementById('qrcodeKey').value = data.qrcode_key;
+      }
+      renderQrCode(data?.qrcode_url || '');
+      setOutput(data);
+    }
+
+    async function pollStatus() {
+      const key = document.getElementById('qrcodeKey').value.trim();
+      if (!key) {
+        setOutput({ error: '请先生成二维码 Key' });
+        return;
+      }
+      const response = await fetch('/api/bilibili/qrcode/' + encodeURIComponent(key) + '/poll');
+      const data = await readJson(response);
+      if (data && data.cookies) {
+        document.getElementById('cookieInput').value = [
+          data.cookies.SESSDATA ? 'SESSDATA=' + data.cookies.SESSDATA : '',
+          data.cookies.bili_jct ? 'bili_jct=' + data.cookies.bili_jct : '',
+          data.cookies.DedeUserID ? 'DedeUserID=' + data.cookies.DedeUserID : ''
+        ].filter(Boolean).join('; ');
+      }
+      setOutput(data);
+    }
+
+    async function saveConnection() {
+      const response = await fetch('/api/bilibili/connections', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cookie: cookieHeader() })
+      });
+      const data = await readJson(response);
+      if (data && data.connection && data.connection.id) {
+        document.getElementById('connectionId').value = String(data.connection.id);
+      }
+      setOutput(data);
+    }
+
+    async function loadConnections() {
+      const response = await fetch('/api/bilibili/connections');
+      setOutput(await readJson(response));
+    }
+
+    async function getUserInfo() {
+      const response = await fetch('/api/bilibili/me', {
+        headers: { 'X-Bilibili-Cookie': cookieHeader() }
+      });
+      setOutput(await readJson(response));
+    }
+
+    async function loadFavorites() {
+      const connectionId = currentConnectionId();
+      if (!connectionId) {
+        setOutput({ error: '请先填写连接 ID' });
+        return;
+      }
+      const response = await fetch('/api/bilibili/connections/' + encodeURIComponent(connectionId) + '/favorites');
+      setOutput(await readJson(response));
+    }
+
+    async function syncFavorites() {
+      const connectionId = currentConnectionId();
+      if (!connectionId) {
+        setOutput({ error: '请先填写连接 ID' });
+        return;
+      }
+      const response = await fetch('/api/bilibili/connections/' + encodeURIComponent(connectionId) + '/sync', { method: 'POST' });
+      const data = await readJson(response);
+      if (data && data.collections && data.collections.length > 0) {
+        document.getElementById('collectionId').value = String(data.collections[0].id);
+      }
+      renderCollections(data);
+      setOutput(data);
+    }
+
+    async function loadCollections() {
+      const connectionId = currentConnectionId();
+      if (!connectionId) {
+        setOutput({ error: '请先填写连接 ID' });
+        return;
+      }
+      const response = await fetch('/api/bilibili/connections/' + encodeURIComponent(connectionId) + '/collections');
+      const data = await readJson(response);
+      if (data && data.collections && data.collections.length > 0) {
+        document.getElementById('collectionId').value = String(data.collections[0].id);
+      }
+      renderCollections(data);
+      setOutput(data);
+    }
+
+    async function syncCollectionItems() {
+      const collectionId = currentCollectionId();
+      if (!collectionId) {
+        setOutput({ error: '请先填写收藏夹 ID' });
+        return;
+      }
+      const response = await fetch('/api/bilibili/collections/' + encodeURIComponent(collectionId) + '/sync-items', { method: 'POST' });
+      const data = await readJson(response);
+      renderSyncSummary(data);
+      setOutput(data);
+    }
+  </script>
+</body>
+</html>

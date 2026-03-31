@@ -1,0 +1,313 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>自动采集与浏览器快照</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(180deg, #f8fafc 0%, #eef2ff 100%);
+      color: #0f172a;
+    }
+    .shell {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 32px 20px 56px;
+    }
+    .hero {
+      background: rgba(255,255,255,.9);
+      border: 1px solid rgba(148,163,184,.25);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 18px 50px rgba(15,23,42,.08);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1.2fr .8fr;
+      gap: 18px;
+      margin-top: 18px;
+    }
+    .card {
+      background: rgba(255,255,255,.92);
+      border: 1px solid rgba(148,163,184,.25);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .field {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    input, select, textarea {
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fff;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .row {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 8px;
+    }
+    button {
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 16px;
+      background: #2563eb;
+      color: #fff;
+      font: inherit;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #0f172a;
+    }
+    button.ghost {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    pre {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 16px;
+      padding: 16px;
+      overflow: auto;
+      min-height: 180px;
+    }
+    .muted { color: #64748b; }
+    .pills { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="hero">
+      <div class="muted"><a href="/">返回首页</a> / 自动采集</div>
+      <h1 style="margin: 10px 0 6px;">本地 CDP 浏览器快照入口</h1>
+      <p class="muted" style="margin: 0;">这里把浏览器 profile 初始化、页面采集和内容入库放在同一个页面里，方便直接验证本机采集链路。</p>
+      <div class="pills">
+        <span class="pill">runner: local_cdp_runner</span>
+        <span class="pill">profiles: D:\ProjectFile\codex_projects\cangshi\data\profiles</span>
+        <span class="pill">status: ok</span>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2 style="margin-top: 0;">采集设置</h2>
+        <div class="field">
+          <label for="platform">平台</label>
+          <select id="platform">
+            <option value="bilibili">B 站</option>
+            <option value="xiaohongshu">小红书</option>
+            <option value="douyin">抖音</option>
+            <option value="custom">自定义</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="targetUrl">目标地址</label>
+          <input id="targetUrl" value="https://www.bilibili.com/" />
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="profileName">Profile 名称</label>
+            <input id="profileName" value="chrome-default-clone" />
+          </div>
+          <div class="field">
+            <label for="profilePath">Profile 路径</label>
+            <input id="profilePath" value="D:\ProjectFile\codex_projects\cangshi\data\profiles\chrome-default-clone" />
+          </div>
+        </div>
+        <div class="row">
+          <div class="field">
+            <label for="sourceProfileName">源 Profile 名称</label>
+            <input id="sourceProfileName" value="Default" />
+          </div>
+          <div class="field">
+            <label for="sourceProfilePath">源 Profile 路径</label>
+            <input id="sourceProfilePath" value="C:\Users\19332\AppData\Local\Google\Chrome\User Data\Default" placeholder="例如 C:/Users/.../Chrome/User Data/Profile 1" />
+          </div>
+        </div>
+        <p class="muted" style="margin-top:-6px;">如果你实际登录 B 站的是 <code>Profile 1</code> 或其他 profile，请在这里明确填写，不要默认用 <code>Default</code>。</p>
+        <div class="row">
+          <div class="field">
+            <label for="mode">采集模式</label>
+            <input id="mode" value="manual" />
+          </div>
+          <div class="field">
+            <label for="limit">数量限制</label>
+            <input id="limit" type="number" value="50" min="1" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="accountHint">账号提示</label>
+          <input id="accountHint" placeholder="可选" />
+        </div>
+        <div class="field">
+          <label for="profileMetadata">Profile 附加信息 JSON</label>
+          <textarea id="profileMetadata">{"source_profile":"Chrome Default","replace_existing":false}</textarea>
+        </div>
+        <div class="field">
+          <label><input id="headless" type="checkbox" /> 无头模式</label>
+        </div>
+        <div class="actions">
+          <button type="button" onclick="cloneDefaultProfile(false)">初始化/复用 Profile</button>
+          <button type="button" class="ghost" onclick="cloneDefaultProfile(true)">强制重新克隆 Profile</button>
+          <button type="button" class="secondary" onclick="runCollect()">开始采集并入库</button>
+        </div>
+        <div class="actions">
+          <button type="button" class="ghost" onclick="preset('bilibili', 'https://www.bilibili.com/')">B 站主页</button>
+          <button type="button" class="ghost" onclick="preset('xiaohongshu', 'https://www.xiaohongshu.com/')">小红书主页</button>
+          <button type="button" class="ghost" onclick="preset('douyin', 'https://www.douyin.com/')">抖音主页</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top: 0;">可用源 Profiles</h2>
+        <p class="muted">点击扫描本机 Chrome User Data，列出 Default / Profile * 目录，并可一键回填到上面的源 Profile 字段。</p>
+        <div class="actions">
+          <button type="button" class="ghost" onclick="discoverProfiles()">扫描本机 Chrome Profiles</button>
+        </div>
+        <pre id="profileDiscovery">等待扫描...</pre>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top: 0;">运行状态</h2>
+        <p class="muted">最近一次返回结果会显示在这里，方便直接判断 profile、runner 和入库有没有成功。</p>
+        <pre id="output">{
+  &quot;status&quot;: &quot;ok&quot;,
+  &quot;runner&quot;: &quot;local_cdp_runner&quot;,
+  &quot;project_root&quot;: &quot;D:\\ProjectFile\\codex_projects\\cangshi&quot;,
+  &quot;helper_script&quot;: &quot;D:\\ProjectFile\\codex_projects\\cangshi\\scripts\\automation\\Invoke-CdpSnapshot.ps1&quot;,
+  &quot;helper_script_exists&quot;: true,
+  &quot;browsers&quot;: {
+    &quot;chrome&quot;: {
+      &quot;available&quot;: true,
+      &quot;path&quot;: &quot;C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe&quot;
+    },
+    &quot;edge&quot;: {
+      &quot;available&quot;: true,
+      &quot;path&quot;: &quot;C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe&quot;
+    }
+  },
+  &quot;default_profile_path&quot;: &quot;D:\\ProjectFile\\codex_projects\\cangshi\\data\\profiles\\chrome-default-clone&quot;,
+  &quot;default_profile_exists&quot;: true,
+  &quot;default_profile_name&quot;: &quot;chrome-default-clone&quot;,
+  &quot;default_source_profile_path&quot;: &quot;C:\\Users\\19332\\AppData\\Local\\Google\\Chrome\\User Data\\Default&quot;,
+  &quot;default_source_profile_name&quot;: &quot;Default&quot;,
+  &quot;profiles_dir&quot;: &quot;D:\\ProjectFile\\codex_projects\\cangshi\\data\\profiles&quot;,
+  &quot;raw_dir&quot;: &quot;D:\\ProjectFile\\codex_projects\\cangshi\\data\\raw&quot;,
+  &quot;processed_dir&quot;: &quot;D:\\ProjectFile\\codex_projects\\cangshi\\data\\processed&quot;,
+  &quot;runner_mode&quot;: &quot;local_cdp_runner&quot;
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function setOutput(value) {
+      document.getElementById('output').textContent = typeof value === 'string' ? value : JSON.stringify(value, null, 2);
+    }
+
+    function getProfileMetadata() {
+      const raw = document.getElementById('profileMetadata').value.trim();
+      if (!raw) {
+        return {};
+      }
+      try {
+        return JSON.parse(raw);
+      } catch (error) {
+        return { parse_error: String(error), raw };
+      }
+    }
+
+    function buildPayload() {
+      return {
+        platform: document.getElementById('platform').value,
+        target_url: document.getElementById('targetUrl').value,
+        profile_name: document.getElementById('profileName').value,
+        profile_path: document.getElementById('profilePath').value,
+        source_profile_name: document.getElementById('sourceProfileName').value,
+        source_profile_path: document.getElementById('sourceProfilePath').value,
+        profile_metadata: getProfileMetadata(),
+        headless: document.getElementById('headless').checked,
+        mode: document.getElementById('mode').value,
+        account_hint: document.getElementById('accountHint').value,
+        limit: Number(document.getElementById('limit').value || 50),
+      };
+    }
+
+    function preset(platform, url) {
+      document.getElementById('platform').value = platform;
+      document.getElementById('targetUrl').value = url;
+    }
+
+    function chooseSourceProfile(profile) {
+      document.getElementById('sourceProfileName').value = profile.profile_name;
+      document.getElementById('sourceProfilePath').value = profile.profile_path;
+      setOutput({
+        selected_profile_name: profile.profile_name,
+        selected_profile_path: profile.profile_path,
+      });
+    }
+
+    async function discoverProfiles() {
+      const response = await fetch('/api/automation/profiles/discover?browser=chrome');
+      const data = await response.json();
+      const box = document.getElementById('profileDiscovery');
+      if (!data.profiles || data.profiles.length === 0) {
+        box.textContent = JSON.stringify(data, null, 2);
+        return;
+      }
+      const lines = data.profiles.map(function(profile, index) {
+        return (index + 1) + '. ' + profile.profile_name + ' | ' + profile.profile_path;
+      });
+      box.textContent = lines.join('
+');
+      chooseSourceProfile(data.profiles[0]);
+    }
+
+    async function cloneDefaultProfile(replaceExisting) {
+      const payload = buildPayload();
+      payload.replace_existing = !!replaceExisting;
+      const response = await fetch('/api/automation/profiles/clone-default', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      setOutput(await response.json());
+    }
+
+    async function runCollect() {
+      const response = await fetch('/api/automation/collect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(buildPayload()),
+      });
+      setOutput(await response.json());
+    }
+  </script>
+</body>
+</html>
